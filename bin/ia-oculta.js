@@ -4,7 +4,14 @@ import { scanText } from "../src/scanner.js";
 import { formatHuman, formatJson } from "../src/format.js";
 
 const args = process.argv.slice(2);
-const options = parseArgs(args);
+let options;
+
+try {
+  options = parseArgs(args);
+} catch (error) {
+  process.stderr.write(`ia-oculta error: ${error.message}\n`);
+  process.exit(1);
+}
 
 if (options.help) {
   printHelp();
@@ -25,7 +32,7 @@ try {
   };
 
   process.stdout.write(options.json ? formatJson(payload) : formatHuman(payload));
-  const failed = options.failOn && payload.highestRisk >= options.failOn;
+  const failed = options.failOn !== null && payload.highestRisk >= options.failOn;
   process.exit(failed ? 2 : 0);
 } catch (error) {
   process.stderr.write(`ia-oculta error: ${error.message}\n`);
@@ -35,12 +42,12 @@ try {
 function parseArgs(values) {
   const options = {
     files: [],
-    text: "",
+    text: null,
     json: false,
     demo: false,
     stdin: false,
     help: false,
-    failOn: 0
+    failOn: null
   };
 
   for (let index = 0; index < values.length; index += 1) {
@@ -51,17 +58,35 @@ function parseArgs(values) {
     else if (value === "--stdin") options.stdin = true;
     else if (value === "--help" || value === "-h") options.help = true;
     else if (value === "--text") {
-      options.text = values[index + 1] ?? "";
+      options.text = takeValue(values, index, "--text");
       index += 1;
     } else if (value === "--fail-on") {
-      options.failOn = Number(values[index + 1] ?? 0);
+      const raw = takeValue(values, index, "--fail-on");
       index += 1;
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        throw new Error(`invalid --fail-on value "${raw}": expected a number >= 0`);
+      }
+      options.failOn = parsed;
+    } else if (value.startsWith("-")) {
+      throw new Error(`unknown option "${value}" (see --help)`);
     } else {
       options.files.push(value);
     }
   }
 
   return options;
+}
+
+function takeValue(values, index, flag) {
+  const next = values[index + 1];
+  // A value that looks like a known flag means the flag got no value.
+  // Anything else starting with "--" (like "---" as text) is a legit value.
+  const knownFlags = new Set(["--text", "--stdin", "--demo", "--json", "--fail-on", "--help", "-h"]);
+  if (next === undefined || knownFlags.has(next)) {
+    throw new Error(`missing value for ${flag}`);
+  }
+  return next;
 }
 
 function printHelp() {
