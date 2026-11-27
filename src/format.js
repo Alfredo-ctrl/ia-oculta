@@ -47,7 +47,8 @@ function targetBlock(item) {
     const locationText = finding.locations.length
       ? finding.locations.map((loc) => `${loc.line}:${loc.column}`).join(", ")
       : "global";
-    lines.push(`  ${severityLabel(finding.severity)} ${finding.name} (${finding.category}) x${finding.count} at ${locationText}`);
+    const truncated = finding.truncatedLocations > 0 ? ` (+${finding.truncatedLocations} more)` : "";
+    lines.push(`  ${severityLabel(finding.severity)} ${finding.name} (${finding.category}) x${finding.count} at ${locationText}${truncated}`);
     if (finding.preview) lines.push(`     ${colors.dim}${finding.preview}${colors.reset}`);
   });
 

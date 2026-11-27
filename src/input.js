@@ -14,7 +14,7 @@ export async function readTargets(options) {
     targets.push({ label: "demo-sample", content: demoText });
   }
 
-  if (options.text) {
+  if (options.text !== null && options.text !== undefined) {
     targets.push({ label: "inline-text", content: options.text });
   }
 
@@ -27,7 +27,7 @@ export async function readTargets(options) {
   }
 
   if (!targets.length) {
-    targets.push({ label: "demo-sample", content: demoText });
+    throw new Error("no input: pass a file, --text, --stdin or --demo (see --help)");
   }
 
   return targets;
