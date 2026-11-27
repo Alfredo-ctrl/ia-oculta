@@ -18,7 +18,7 @@
     "cli",
     "scanner"
   ],
-  "author": "Alfredo",
+  "author": "Alfredo Ramos Olivan",
   "license": "MIT",
   "engines": {
     "node": ">=20"
